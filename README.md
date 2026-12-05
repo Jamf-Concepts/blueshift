@@ -1,15 +1,10 @@
 # Blueshift
 
-> **New in 1.8.0:** **Migration Evidence** checks, device by device, that a
-> blueprint reached every device that had the profile, and won't retire the
-> original until it has; **Dry Run** does everything against a real tenant with
-> nothing changed, while the Jamf API still validates each blueprint; a
-> **reminder before the client secret expires**; reports in PDF, Excel and CSV;
-> and **Terraform export** for teams that manage Jamf as code, for one blueprint or several at once. Also new: account,
-> DNS, VPN, content filter and Extensible SSO profiles move as Apple's
-> declarations; Energy Saver and other Jamf Pro MCX settings no longer show as
-> Wrapped; and **Check for Updates**.
-> See [How it works](docs/HOW-IT-WORKS.md#migration-evidence).
+> **New in 1.8.1:** large fleets no longer crash the blueprint scan, and
+> 100,000 devices load in seconds; rollout status counts pending and
+> OS-excluded devices correctly; migrated settings open in Jamf Pro's own
+> editor; signed profiles migrate; Dry Run reads as the migration it
+> rehearses. See [What's new](#whats-new).
 
 > **This repository contains no source code.** It hosts documentation, release
 > builds and the issue tracker for Blueshift. Compiled builds are published
@@ -34,7 +29,7 @@ original so two things never manage the same settings.
 | ![Blueprints](docs/screenshots/blueprints.png) **Blueprints** — scope, contents and per-device rollout. | ![Migrations](docs/screenshots/migrations.png) **Migrations** — what moved, and what is left to retire. |
 | ![Keep as Installed](docs/screenshots/migrate-keep.png) **Keep as Installed** — devices keep the profile, and the blueprint takes it over. | ![Retire a kept profile](docs/screenshots/retire-kept.png) **Retire** — what to expect before an adopted profile's original goes. |
 | ![Migration Evidence](docs/screenshots/evidence.png) **Migration Evidence** — every device that had the profile, checked against the blueprint. | ![Devices](docs/screenshots/profile-devices.png) **Before migrating** — who has the profile, and who its scope reaches. |
-| ![Dry Run](docs/screenshots/dry-run.png) **Dry Run** — Jamf's API checks the blueprint, and nothing is created. | ![Export several](docs/screenshots/blueprints-export.png) **Export several** — one report or one Terraform file for the blueprints you select. |
+| ![Dry Run](docs/screenshots/dry-run.png) **Dry Run** — what the run would do, as migration steps, with Jamf's verdict. Nothing is sent. | ![Export several](docs/screenshots/blueprints-export.png) **Export several** — one report or one Terraform file for the blueprints you select. |
 
 More screenshots: [Devices](docs/screenshots/devices.png) ·
 [Activity](docs/screenshots/activity.png) ·
@@ -64,8 +59,9 @@ More screenshots: [Devices](docs/screenshots/devices.png) ·
   covered** (had the profile, but the blueprint doesn't reach it). Export the
   evidence as PDF, Excel or CSV.
 - **Rehearse with Dry Run.** Do everything against production with nothing
-  changed. Every write is stopped and listed, and blueprint creates are still
-  validated by the Jamf API, without being created.
+  changed, retire included. Blueprint creates are still validated by the Jamf
+  API without being created, and **Review Changes** lists what would happen as
+  migration steps: create the blueprint, rename, unscope, file under a category.
 - **Hand it to Terraform.** Export any blueprint, a batch, or every migration as
   a resource for Jamf's Terraform provider (`jamf/jamfplatform`), or as the raw
   API request, instead of letting Blueshift create it. Existing blueprints come
@@ -77,9 +73,10 @@ More screenshots: [Devices](docs/screenshots/devices.png) ·
   expires; the Overview reminds you beforehand, and an expired secret is named
   as such instead of a generic sign-in failure.
 - **Retire the original.** Rename and unscope it (the default) or delete it, so
-  the old profile stops managing the same settings. Blueshift refuses to unscope
-  or delete it until the blueprint's rollout confirms it: deployed, with none
-  failed or pending, and every device that had the profile verified.
+  the old profile stops managing the same settings. Before unscoping or deleting
+  it, Blueshift checks the rollout and every device that had the profile. If any
+  isn't confirmed, it names them and asks you to confirm; deleting also needs
+  DELETE typed.
 - **Work as a team.** Every blueprint records who migrated it and which profile
   it replaced, so every admin sees the same picture.
 
@@ -198,9 +195,13 @@ method, path, status, timing and size — never bodies or credentials.
   you can decide.
 - **A blueprint with no components cannot be edited through the API.** Add its
   contents in Jamf Pro first.
-- **Keep as Installed needs care.** Make sure the blueprint's groups cover the
-  profile's whole scope before retiring the original, and don't undeploy the
-  blueprint afterwards: devices it no longer manages lose the settings. Jamf Pro
+- **Retire warns; it doesn't stop you.** If a device that had the profile is
+  pending, failed or not covered by the blueprint, Blueshift names it and asks
+  you to confirm. Going ahead removes the profile's settings from that device.
+  Migrations from before 1.8 have no device list, so only the blueprint's
+  rollout counts are checked.
+- **Keep as Installed needs care.** Don't undeploy the blueprint after retiring
+  the original: devices it no longer manages lose the settings. Jamf Pro
   can also keep sending devices a Remove command they refuse, so failed commands
   can pile up on a large fleet. Use **Convert** there, or start with a small group.
   It hasn't been tested on iPad or Apple TV. See
@@ -210,7 +211,8 @@ method, path, status, timing and size — never bodies or credentials.
 
 | Version | What's new |
 |---|---|
-| **1.8.0** | Migration Evidence, Dry Run, reports in PDF, Excel and CSV, Terraform export, a secret expiry reminder, more profiles moved as Apple's declarations, and Check for Updates. |
+| **1.8.1** | Large fleets: no crash, faster loading, accurate rollout status; Jamf Pro's own components; signed profiles; a clearer Dry Run. Full list below. |
+| 1.8.0 | Migration Evidence, Dry Run, reports in PDF, Excel and CSV, Terraform export, a secret expiry reminder, more profiles moved as Apple's declarations, and Check for Updates. |
 | 1.7.14 | Built, signed and notarised by Jamf, with a disk image. |
 | 1.7.13 | Keep as Installed: the blueprint takes over the profile already on each device. |
 | 1.7.11 | Edit in Jamf Pro; a blueprint is never scoped more broadly than its profile. |
@@ -219,6 +221,31 @@ method, path, status, timing and size — never bodies or credentials.
 | 1.3 – 1.5 | Readiness report, keyboard navigation, faster launch. |
 | 1.1 – 1.2 | Batch migration; edit settings as plists. |
 | 1.0 | First release. |
+
+### Changes from 1.8.0 to 1.8.1
+
+- Large fleets no longer crash the blueprint scan ([#12](https://github.com/Jamf-Concepts/blueshift/issues/12)).
+- The blueprint list keeps loading past an entry it can't read ([#11](https://github.com/Jamf-Concepts/blueshift/issues/11)).
+- 100,000 devices load in about 8 seconds instead of over two minutes, and the window stays responsive.
+- Requests stay within Jamf's rate limits and retry when the API is busy.
+- Blueprint reports for more than 300 devices come from one fleet-wide request.
+- Pending devices are counted as pending, not failed.
+- Devices a blueprint's OS condition excludes show as Not applicable, not failed.
+- Migrated declarations use Jamf Pro's own components, so they open in Jamf Pro's editor.
+- Blueprints migrated by earlier versions can switch to those components in place.
+- Signed profiles are read and migrated, showing the signer and whether it's trusted.
+- Media mount controls become Jamf's Disk Management Policy (macOS 15).
+- Payloads that use Jamf Pro variables are blocked, with each variable named: blueprints deliver them as literal text.
+- Every Restrictions key Apple deprecated for a declaration now moves across.
+- Payloads the Jamf API would reject are blocked up front, with the reason.
+- The Overview, migration detail and Retire screens are redesigned.
+- Required access is shown as a Create/Read/Update/Delete table, with the reason for each permission.
+- Blueprint status uses Jamf Pro's words: Deployed, Never deployed, Saved but not deployed.
+- Dry Run's Review Changes reads as migration steps, retire runs in Dry Run, and everything simulated is tagged Dry Run.
+- Clicking a blueprint or device responds straight away, even during the launch scan.
+- Imported `.mobileconfig` files are counted on their own and can be removed from the list.
+- CSV exports neutralise cells that look like spreadsheet formulas.
+- The disk image shows no scroll bar in Finder on macOS 26.
 
 The full list is in each [release](https://github.com/Jamf-Concepts/blueshift/releases).
 
