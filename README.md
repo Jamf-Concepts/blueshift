@@ -73,9 +73,10 @@ More screenshots: [Devices](docs/screenshots/devices.png) ·
   expires; the Overview reminds you beforehand, and an expired secret is named
   as such instead of a generic sign-in failure.
 - **Retire the original.** Rename and unscope it (the default) or delete it, so
-  the old profile stops managing the same settings. Blueshift refuses to unscope
-  or delete it until the blueprint's rollout confirms it: deployed, with none
-  failed or pending, and every device that had the profile verified.
+  the old profile stops managing the same settings. Before unscoping or deleting
+  it, Blueshift checks the rollout and every device that had the profile. If any
+  isn't confirmed, it names them and asks you to confirm; deleting also needs
+  DELETE typed.
 - **Work as a team.** Every blueprint records who migrated it and which profile
   it replaced, so every admin sees the same picture.
 
@@ -194,9 +195,13 @@ method, path, status, timing and size — never bodies or credentials.
   you can decide.
 - **A blueprint with no components cannot be edited through the API.** Add its
   contents in Jamf Pro first.
-- **Keep as Installed needs care.** Make sure the blueprint's groups cover the
-  profile's whole scope before retiring the original, and don't undeploy the
-  blueprint afterwards: devices it no longer manages lose the settings. Jamf Pro
+- **Retire warns; it doesn't stop you.** If a device that had the profile is
+  pending, failed or not covered by the blueprint, Blueshift names it and asks
+  you to confirm. Going ahead removes the profile's settings from that device.
+  Migrations from before 1.8 have no device list, so only the blueprint's
+  rollout counts are checked.
+- **Keep as Installed needs care.** Don't undeploy the blueprint after retiring
+  the original: devices it no longer manages lose the settings. Jamf Pro
   can also keep sending devices a Remove command they refuse, so failed commands
   can pile up on a large fleet. Use **Convert** there, or start with a small group.
   It hasn't been tested on iPad or Apple TV. See

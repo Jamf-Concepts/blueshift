@@ -230,20 +230,21 @@ What we saw on a Mac and a supervised iPhone (iOS 26.6 and 27.2):
 | Step | Result |
 |---|---|
 | Deploy | The blueprint reports success with no install command. On the Mac, the install date didn't change |
-| Retire the original | Refused until the blueprint has succeeded with none failed or pending, then allowed |
+| Retire the original | Checked first: until the blueprint has succeeded with none failed or pending, Blueshift names what isn't confirmed and asks before going ahead |
 | After retiring | Each device refuses Jamf Pro's Remove Configuration Profile, and the settings stay. A Mac says "not installed by the MDM server"; an iPhone says "managed by Declarative Device Management" |
 | Rename the original after adoption (Mac) | Jamf Pro logs a failed Install Configuration Profile, and the device keeps its name |
 | Edit a value and redeploy (Mac) | The same profile updates. Its identifier stays, its top-level UUID and install date change, and any setting the API dropped goes |
 | Leave scope, original retired | The profile and its settings come off |
 | Leave scope, original still scoped (Mac) | The profile comes off, then returns from Jamf Pro at the next inventory update. The settings are missing until then |
 
-**The retire check has a limit.** It reads the blueprint's own rollout, which
-says nothing about devices outside its groups. If a profile reaches 1,000 Macs and
-the blueprint has succeeded on a test group of 5, retiring the original strips the
-profile and its settings from the other 995. Blueshift warns about this rather
-than blocking, because different groups can hold the same devices and comparing
-group names would refuse valid setups. Make sure the blueprint's groups cover the
-profile's scope first.
+**Devices outside the blueprint's groups are checked too.** Before migrating,
+Check Profile records every device that has the profile. Before retiring, each
+of them is checked against the blueprint by serial number, so a profile that
+reaches 1,000 Macs with a blueprint scoped to a test group of 5 shows 995 as
+**Not covered**, named, before anything is removed. Blueshift warns and asks
+rather than blocking. A migration from before 1.8 has no device list, so only
+the blueprint's own rollout is checked, which says nothing about devices
+outside its groups.
 
 iPad and Apple TV haven't been tested, so try those on a test group first.
 
@@ -261,8 +262,10 @@ last, behind its own confirmation. An original that is already retired is
 offered only **Delete** — retiring it again would change nothing.
 
 On every route, unscoping or deleting an original that still reaches devices is
-refused until the blueprint's rollout confirms it: deployed, at least one device
-succeeded, none failed or pending. A rollout that can't be read counts as a no.
+checked first: the blueprint's rollout (deployed, at least one device
+succeeded, none failed or pending) and every device that had the profile. If
+anything isn't confirmed, Blueshift names it and asks you to confirm before
+going ahead; a rollout that can't be read counts as not confirmed.
 
 From a migration you can also **Show the profile** or **Open the profile in
 Jamf Pro** while it still exists.
@@ -291,7 +294,7 @@ Check Blueprint uses the latest profile check taken before the migration.
 **Check Blueprint.** Every device that had the profile is matched by serial number to
 the blueprint's per-device declaration status and to current inventory:
 
-| Verdict | Meaning | Blocks retiring |
+| Verdict | Meaning | Warns before retiring |
 |---|---|---|
 | Verified | Blueprint applied; after retiring, original gone (Convert) or still present (Keep as Installed) | No |
 | Pending | Blueprint not reported yet | Yes |
@@ -301,8 +304,9 @@ the blueprint's per-device declaration status and to current inventory:
 | Inventory not updated | Inventory predates the retirement | No |
 | New device | In the blueprint's scope, never had the profile | No |
 
-The retire gate runs this check after the count check. Migrations whose
-profile wasn't checked first (before 1.8) keep the count check alone.
+Retire runs this check after the count check, and names any device that
+isn't confirmed before asking you to go ahead. Migrations whose profile
+wasn't checked first (before 1.8) keep the count check alone.
 
 **Reports.** Each device check, on a migration or a profile, exports from its Devices panel as PDF, Excel (.xlsx) or CSV.
 **File ▸ Export Pre-Migration Report** lists every profile with who has it and
