@@ -123,7 +123,14 @@ as a plist: import a `.plist` or `.mobileconfig` (replace or merge), edit XML,
 copy it out. **Review & Save** lists every change before it is written.
 
 **After a migration.** **Show Blueprint** opens it; **Undo this migration**
-removes the blueprint just created and leaves the profile untouched.
+removes the blueprint just created and leaves the profile untouched. In Dry Run
+the button reads **Review Simulated Blueprint**: it opens what would have been
+created, tagged Dry Run, with no Jamf Pro links because nothing exists there.
+
+**Imported files.** A `.mobileconfig` dragged in or opened sits under
+**Imported Files**, has its own chip and count beside macOS and Mobile, and
+comes off the list with ⌫, right-click ▸ **Remove from List**, or **Clear**. The
+file on disk is untouched.
 
 **Readiness report.** File ▸ Export Readiness Report (⇧⌘E) saves one CSV row
 per profile.
@@ -316,6 +323,18 @@ whole request and rejects it, so nothing is created. If the marker is the only
 error, the real request would be accepted; anything else is the API's own
 rejection, shown as it would be live. A smart group invented earlier in the
 same Dry Run is swapped for a real group while validating.
+
+**Review Changes** tells the run as the migration, not as requests: each step
+says what it does in Jamf Pro ("Create blueprint “X”, 1 component, scoped to
+“Engineering Macs”. Not deployed", "Rename “X” to “[Migrated] X”", "Unscope
+“X”: it stays in Jamf Pro as a record", "File “X” under “Migrated by
+Blueshift”"), grouped by blueprint and profile, with the API's verdict and the
+raw request behind **Show API request**. Export uses the same words, so it can
+go straight into a change request.
+
+Retire runs to the end in Dry Run too, so it can be rehearsed. Its sheets say
+Jamf Pro won't be changed, and afterwards the migration reads **Retired in Dry
+Run** with the original still live, instead of done.
 
 Simulated blueprints and migrations stay in memory. The ledger, the shared
 folder and the launch snapshot are never written while Dry Run is on, and
