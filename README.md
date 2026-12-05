@@ -1,15 +1,9 @@
 # Blueshift
 
-> **New in 1.8.0:** **Migration Evidence** checks, device by device, that a
-> blueprint reached every device that had the profile, and won't retire the
-> original until it has; **Dry Run** does everything against a real tenant with
-> nothing changed, while the Jamf API still validates each blueprint; a
-> **reminder before the client secret expires**; reports in PDF, Excel and CSV;
-> and **Terraform export** for teams that manage Jamf as code, for one blueprint or several at once. Also new: account,
-> DNS, VPN, content filter and Extensible SSO profiles move as Apple's
-> declarations; Energy Saver and other Jamf Pro MCX settings no longer show as
-> Wrapped; and **Check for Updates**.
-> See [How it works](docs/HOW-IT-WORKS.md#migration-evidence).
+> **New in 1.8.1:** large fleets no longer crash the blueprint scan, and
+> 100,000 devices load in seconds; rollout status counts pending and
+> OS-excluded devices correctly; migrated settings open in Jamf Pro's own
+> editor; signed profiles migrate. See [What's new](#whats-new).
 
 > **This repository contains no source code.** It hosts documentation, release
 > builds and the issue tracker for Blueshift. Compiled builds are published
@@ -210,7 +204,8 @@ method, path, status, timing and size — never bodies or credentials.
 
 | Version | What's new |
 |---|---|
-| **1.8.0** | Migration Evidence, Dry Run, reports in PDF, Excel and CSV, Terraform export, a secret expiry reminder, more profiles moved as Apple's declarations, and Check for Updates. |
+| **1.8.1** | Large fleets: no crash, faster loading, accurate rollout status; Jamf Pro's own components; signed profiles. Full list below. |
+| 1.8.0 | Migration Evidence, Dry Run, reports in PDF, Excel and CSV, Terraform export, a secret expiry reminder, more profiles moved as Apple's declarations, and Check for Updates. |
 | 1.7.14 | Built, signed and notarised by Jamf, with a disk image. |
 | 1.7.13 | Keep as Installed: the blueprint takes over the profile already on each device. |
 | 1.7.11 | Edit in Jamf Pro; a blueprint is never scoped more broadly than its profile. |
@@ -219,6 +214,27 @@ method, path, status, timing and size — never bodies or credentials.
 | 1.3 – 1.5 | Readiness report, keyboard navigation, faster launch. |
 | 1.1 – 1.2 | Batch migration; edit settings as plists. |
 | 1.0 | First release. |
+
+### Changes from 1.8.0 to 1.8.1
+
+- Large fleets no longer crash the blueprint scan ([#12](https://github.com/Jamf-Concepts/blueshift/issues/12)).
+- The blueprint list keeps loading past an entry it can't read ([#11](https://github.com/Jamf-Concepts/blueshift/issues/11)).
+- 100,000 devices load in about 10 seconds instead of over two minutes, and the window stays responsive.
+- Requests stay within Jamf's rate limits and retry when the API is busy.
+- Blueprint reports for more than 300 devices come from one fleet-wide request.
+- Pending devices are counted as pending, not failed.
+- Devices a blueprint's OS condition excludes show as Not applicable, not failed.
+- Migrated declarations use Jamf Pro's own components, so they open in Jamf Pro's editor.
+- Blueprints migrated by earlier versions can switch to those components in place.
+- Signed profiles are read and migrated, showing the signer and whether it's trusted.
+- Media mount controls become Jamf's Disk Management Policy (macOS 15).
+- Profiles that use Jamf Pro variables are flagged.
+- Every Restrictions key Apple deprecated for a declaration now moves across.
+- Payloads the Jamf API would reject are blocked up front, with the reason.
+- The Overview, migration detail and Retire screens are redesigned.
+- Required access is shown as a Create/Read/Update/Delete table, with the reason for each permission.
+- CSV exports neutralise cells that look like spreadsheet formulas.
+- The disk image shows no scroll bar in Finder on macOS 26.
 
 The full list is in each [release](https://github.com/Jamf-Concepts/blueshift/releases).
 
