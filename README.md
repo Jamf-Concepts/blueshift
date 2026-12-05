@@ -3,7 +3,8 @@
 > **New in 1.8.1:** large fleets no longer crash the blueprint scan, and
 > 100,000 devices load in seconds; rollout status counts pending and
 > OS-excluded devices correctly; migrated settings open in Jamf Pro's own
-> editor; signed profiles migrate. See [What's new](#whats-new).
+> editor; signed profiles migrate; Dry Run reads as the migration it
+> rehearses. See [What's new](#whats-new).
 
 > **This repository contains no source code.** It hosts documentation, release
 > builds and the issue tracker for Blueshift. Compiled builds are published
@@ -58,8 +59,9 @@ More screenshots: [Devices](docs/screenshots/devices.png) ·
   covered** (had the profile, but the blueprint doesn't reach it). Export the
   evidence as PDF, Excel or CSV.
 - **Rehearse with Dry Run.** Do everything against production with nothing
-  changed. Every write is stopped and listed, and blueprint creates are still
-  validated by the Jamf API, without being created.
+  changed, retire included. Blueprint creates are still validated by the Jamf
+  API without being created, and **Review Changes** lists what would happen as
+  migration steps: create the blueprint, rename, unscope, file under a category.
 - **Hand it to Terraform.** Export any blueprint, a batch, or every migration as
   a resource for Jamf's Terraform provider (`jamf/jamfplatform`), or as the raw
   API request, instead of letting Blueshift create it. Existing blueprints come
@@ -204,7 +206,7 @@ method, path, status, timing and size — never bodies or credentials.
 
 | Version | What's new |
 |---|---|
-| **1.8.1** | Large fleets: no crash, faster loading, accurate rollout status; Jamf Pro's own components; signed profiles. Full list below. |
+| **1.8.1** | Large fleets: no crash, faster loading, accurate rollout status; Jamf Pro's own components; signed profiles; a clearer Dry Run. Full list below. |
 | 1.8.0 | Migration Evidence, Dry Run, reports in PDF, Excel and CSV, Terraform export, a secret expiry reminder, more profiles moved as Apple's declarations, and Check for Updates. |
 | 1.7.14 | Built, signed and notarised by Jamf, with a disk image. |
 | 1.7.13 | Keep as Installed: the blueprint takes over the profile already on each device. |
@@ -219,7 +221,7 @@ method, path, status, timing and size — never bodies or credentials.
 
 - Large fleets no longer crash the blueprint scan ([#12](https://github.com/Jamf-Concepts/blueshift/issues/12)).
 - The blueprint list keeps loading past an entry it can't read ([#11](https://github.com/Jamf-Concepts/blueshift/issues/11)).
-- 100,000 devices load in about 10 seconds instead of over two minutes, and the window stays responsive.
+- 100,000 devices load in about 8 seconds instead of over two minutes, and the window stays responsive.
 - Requests stay within Jamf's rate limits and retry when the API is busy.
 - Blueprint reports for more than 300 devices come from one fleet-wide request.
 - Pending devices are counted as pending, not failed.
@@ -228,11 +230,15 @@ method, path, status, timing and size — never bodies or credentials.
 - Blueprints migrated by earlier versions can switch to those components in place.
 - Signed profiles are read and migrated, showing the signer and whether it's trusted.
 - Media mount controls become Jamf's Disk Management Policy (macOS 15).
-- Profiles that use Jamf Pro variables are flagged.
+- Payloads that use Jamf Pro variables are blocked, with each variable named: blueprints deliver them as literal text.
 - Every Restrictions key Apple deprecated for a declaration now moves across.
 - Payloads the Jamf API would reject are blocked up front, with the reason.
 - The Overview, migration detail and Retire screens are redesigned.
 - Required access is shown as a Create/Read/Update/Delete table, with the reason for each permission.
+- Blueprint status uses Jamf Pro's words: Deployed, Never deployed, Saved but not deployed.
+- Dry Run's Review Changes reads as migration steps, retire runs in Dry Run, and everything simulated is tagged Dry Run.
+- Clicking a blueprint or device responds straight away, even during the launch scan.
+- Imported `.mobileconfig` files are counted on their own and can be removed from the list.
 - CSV exports neutralise cells that look like spreadsheet formulas.
 - The disk image shows no scroll bar in Finder on macOS 26.
 
