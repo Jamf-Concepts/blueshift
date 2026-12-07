@@ -188,6 +188,8 @@ then choose **Reconnect**.
 | Blueprint scope will not save | Every blueprint needs at least one device group — the Platform API refuses an empty scope. |
 | Retire names devices and asks you to confirm | The blueprint isn't deployed yet, or some devices that had the profile are pending, failed or not covered. Deploy it and wait until they report, or confirm to go ahead anyway. |
 | A failed **Remove Configuration Profile** after retiring a kept profile | The device keeps the profile and its settings. See [Known gaps](#known-gaps). |
+| A failed **Install Configuration Profile** after renaming a kept profile | Expected. The device keeps the old name until the blueprint next updates the profile. |
+| **Keep as Installed** is greyed out | The reason is listed under it. Use **Convert**. |
 
 More answers: [FAQ](docs/FAQ.md).
 
@@ -215,11 +217,20 @@ method, path, status, timing and size — never bodies or credentials.
   you can decide.
 - **A blueprint with no components cannot be edited through the API.** Add its
   contents in Jamf Pro first.
+- **Jamf Pro variables don't work in blueprints.** `$COMPUTERNAME`, `$USERNAME`,
+  `$EMAIL` and the like reach the device as literal text, not the device's
+  values, so a payload that uses one is blocked and stays in Jamf Pro. The rest
+  of the profile still migrates.
 - **Retire warns; it doesn't stop you.** If a device that had the profile is
   pending, failed or not covered by the blueprint, Blueshift names it and asks
   you to confirm. Going ahead removes the profile's settings from that device.
-  Migrations from before 1.8 have no device list, so only the blueprint's
-  rollout counts are checked.
+- **Coverage is checked against who had the profile when it was migrated.**
+  A device that gets the profile later isn't in that list, and a migration from
+  before 1.8 has no list, so only the blueprint's own rollout counts are checked.
+- **Not every profile can be kept as installed.** A payload whose `PayloadUUID`
+  differs from its `PayloadIdentifier`, or a type the API refuses, can't be
+  adopted; Blueshift names the reason. Editing an adopted profile later changes
+  its install date on devices, though it stays one profile.
 - **Keep as Installed needs care.** Don't undeploy the blueprint after retiring
   the original: devices it no longer manages lose the settings. Jamf Pro
   can also keep sending devices a Remove command they refuse, so failed commands
