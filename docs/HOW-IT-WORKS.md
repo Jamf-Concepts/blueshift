@@ -168,7 +168,7 @@ and Computer Group not member of "Loaners"
 Each criterion is shown before anything is created. User limitations become
 the user assigned in inventory and are marked approximate; network segments,
 iBeacons and user groups are listed as impossible. The group is created on the
-Platform only when you click **Create Smart Group** (Device Groups — Create),
+Platform only when you click **Create Smart Group** (**Device groups — Create**),
 then selected as the blueprint's scope. Individual devices are written as their
 serial number when the name matches exactly one device. Mobile profiles get a
 mobile device group with the equivalent criteria.

@@ -124,36 +124,57 @@ Every screen is explained in the built-in Help (**Help ▸ Blueshift Help**, ⌘
 
 ## Permissions
 
-Every permission is ticked on the same integration in Jamf Account. A missing
-optional one only switches off the feature that needs it.
+Tick these on one integration in **Jamf Account → Integrations**, at the
+**Platform environment** level. The table is grouped the way Jamf Account's
+integration editor shows them. The same table is in **Settings ▸ Jamf ▸ Required
+access**, where clicking a tick shows why it's needed.
+
+**Required**: Blueshift can't migrate without it. **Retire**: needed to retire
+the original profile. **Optional**: switches on one feature; without it, everything
+else keeps working.
+
+| Section | Permission | Create | Read | Update | Delete |
+|---|---|:-:|:-:|:-:|:-:|
+| Inventory | Devices | | Optional | | |
+| | Device groups | Optional | **Required** | | |
+| Deployment | Blueprints | **Required** | **Required** | **Required** | Optional |
+| | Configuration profiles | | **Required** | Retire | Optional |
+| | Declarations reporting | | Optional | | |
+| Infrastructure | Jamf Pro server URL | | Optional | | |
+| | Activation code | | Optional | | |
+| Organizational context | Categories | Retire | Retire | | |
+| | Buildings | | Optional | | |
+| | Departments | | Optional | | |
+
+<details>
+<summary>What each permission is for, and the request that needs it</summary>
 
 | Permission | Needed for | Endpoint |
 |---|---|---|
-| Configuration Profiles — Read | **Required.** Lists Mac and mobile profiles and reads their payloads | `GET proclassic/osxconfigurationprofiles`, `…/mobiledeviceconfigurationprofiles` |
-| Blueprints — Read | **Required.** Lists blueprints, scope, components and settings | `GET blueprints/v1/blueprints` |
+| Configuration profiles — Read | **Required.** Lists your Mac and mobile profiles and reads their payloads | `GET proclassic/osxconfigurationprofiles`, `…/mobiledeviceconfigurationprofiles` |
+| Blueprints — Read | **Required.** Lists blueprints, their scope, components and settings, and the components this tenant offers | `GET blueprints/v1/blueprints`, `blueprints/v1/blueprint-components` |
 | Blueprints — Create | **Required.** The migration itself | `POST blueprints/v1/blueprints` |
-| Blueprints — Update | **Required.** Scope, activation condition and payload values | `PATCH …/blueprints/{id}` |
-| Device Groups — Read | **Required.** Scoping, and matching a profile's scope by name | `GET device-groups/v1/device-groups` |
-| Configuration Profiles — Update | Retiring an original: rename, re-file, unscope | `PUT proclassic/…/id/{id}` |
-| Categories — Read | Finding the **Migrated by Blueshift** category | `GET proclassic/categories` |
-| Categories — Create | Creating that category the first time | `POST proclassic/categories/id/0` |
-| Configuration Profiles — Delete | Optional — deleting an original outright | `DELETE proclassic/…/id/{id}` |
-| Device Groups — Create | Optional — **Build a smart group** | `POST device-groups/v1/device-groups` |
-| Jamf Pro Server URL — Read | Optional — **Open in Jamf Pro** links | `GET pro/v1/jamf-pro-server-url` |
-| Computer Inventory — Read | Optional — Migration Evidence for Macs; records which Mac and user ran a migration | `GET pro/v4/computers-inventory` |
-| Mobile Device Inventory — Read | Optional — Migration Evidence for mobile devices | `GET pro/v2/mobile-devices/detail` |
-| Computer Groups — Read | Optional — Evidence lists devices a Mac profile's scope reaches | `GET proclassic/computergroups/name/{name}` |
-| Mobile Device Groups — Read | Optional — the same for mobile profiles | `GET proclassic/mobiledevicegroups/name/{name}` |
-| Buildings — Read, Departments — Read | Optional — Evidence resolves scope by building or department; your department in blueprint descriptions | `GET pro/v1/buildings`, `pro/v1/departments` |
-| Blueprints — Deploy | Optional — the Deploy and Undeploy buttons; migrating never deploys | `POST …/blueprints/{id}/deploy` |
-| Blueprints — Delete | Optional — **Undo** straight after a migration | `DELETE …/blueprints/{id}` |
-| Blueprint Components — Read | Optional — the declarative catalogue and OS minimums | `GET …/blueprint-components` |
-| Devices — Read | Optional — device names in rollout reports | `GET devices/v1/devices` |
-| Declarations Reporting — Read | Optional — per-device rollout status | `GET ddm/report/v1/…` |
-| Activation Code — Read | Optional — the organisation name beside the connection | `GET proclassic/activationcode` |
+| Blueprints — Update | **Required.** Scope, activation condition and values after creation | `PATCH blueprints/v1/blueprints/{id}` |
+| Device groups — Read | **Required.** The groups a blueprint is scoped to and what a profile's scope is matched against; Evidence also resolves a profile's groups to devices | `GET device-groups/v1/device-groups`, `proclassic/computergroups`, `proclassic/mobiledevicegroups` |
+| Configuration profiles — Update | **Retire.** Renames, re-files and unscopes the original | `PUT proclassic/…configurationprofiles/id/{id}` |
+| Categories — Read | **Retire.** Finds the **Migrated by Blueshift** category | `GET proclassic/categories` |
+| Categories — Create | **Retire.** Creates that category the first time; not needed if you make it in Jamf Pro | `POST proclassic/categories/id/0` |
+| Configuration profiles — Delete | Optional. Deleting an original outright | `DELETE proclassic/…configurationprofiles/id/{id}` |
+| Blueprints — Delete | Optional. **Undo** straight after a migration | `DELETE blueprints/v1/blueprints/{id}` |
+| Device groups — Create | Optional. **Build a smart group** | `POST device-groups/v1/device-groups` |
+| Devices — Read | Optional. Device names in rollout reports; Migration Evidence for Macs and mobile devices; finds this Mac for "Migrated by" | `GET devices/v1/devices`, `pro/v4/computers-inventory`, `pro/v2/mobile-devices/detail` |
+| Declarations reporting — Read | Optional. Per-device rollout status | `GET ddm/report/v1/devices/{id}/declarations` |
+| Jamf Pro server URL — Read | Optional. **Open in Jamf Pro** links | `GET pro/v1/jamf-pro-server-url` |
+| Activation code — Read | Optional. The organisation name beside the connection; the code itself is never stored | `GET proclassic/activationcode` |
+| Buildings — Read | Optional. Evidence and smart groups by building | `GET pro/v1/buildings` |
+| Departments — Read | Optional. The same for departments, and your department in blueprint descriptions | `GET pro/v1/departments` |
 
-The same list, with a **Copy Permission List** button, is behind the **?** in
-**Settings ▸ Jamf**.
+</details>
+
+Blueshift never deploys a blueprint, so it doesn't need **Blueprints — Deploy**.
+Migrating needs no Jamf Pro computer or mobile device group access: that's only
+for Migration Evidence. Permission changes can take a minute or two to apply;
+then choose **Reconnect**.
 
 ## Troubleshooting
 

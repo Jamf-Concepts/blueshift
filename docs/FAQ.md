@@ -4,14 +4,14 @@
 
 **Does Blueshift deploy blueprints?**
 No. Migrating creates the blueprint and stops there; deploying is done in Jamf
-Pro, where it is recorded against your change process. The Deploy and Undeploy
-buttons on a blueprint are optional and need their own permission.
+Pro, where it is recorded against your change process. Blueshift has no Deploy
+button and doesn't ask for **Blueprints — Deploy**.
 
 **Will it delete my configuration profiles?**
 Not unless you ask. The recommended cleanup renames the original, unscopes it
 and files it in the **Migrated by Blueshift** category, so it reaches no device
 but can be restored by re-scoping. Deleting is offered last, as a red final step
-you confirm by typing DELETE, and needs Configuration Profiles — Delete.
+you confirm by typing DELETE, and needs **Configuration profiles — Delete**.
 
 **I migrated the wrong thing. Can I undo it?**
 Yes, straight away: the result sheet has **Undo this migration**, which removes
