@@ -168,7 +168,7 @@ and Computer Group not member of "Loaners"
 Each criterion is shown before anything is created. User limitations become
 the user assigned in inventory and are marked approximate; network segments,
 iBeacons and user groups are listed as impossible. The group is created on the
-Platform only when you click **Create Smart Group** (Device Groups — Create),
+Platform only when you click **Create Smart Group** (**Device groups — Create**),
 then selected as the blueprint's scope. Individual devices are written as their
 serial number when the name matches exactly one device. Mobile profiles get a
 mobile device group with the equivalent criteria.
@@ -380,7 +380,10 @@ Blueprints refuses some profile payloads outright, and Apple replaced others
 with declarations in macOS and iOS 26.4 and 27. Blueshift sends these as
 **Custom Declarations**, mapping keys from Apple's schemas
 ([apple/device-management](https://github.com/apple/device-management),
-Release-v27.2; `Tools/schema/generate.py` regenerates the table).
+the 27.3 beta branch `seed_OS-27.3`, Seed 2; `Tools/schema/generate.py`
+regenerates the table). 27.3 adds the iOS Battery settings declaration
+(`ShipMode`) and two Siri keys (`AllowAutomaticNotes`, `AllowLiveRewind`), and
+deprecates no further profile keys.
 
 | Profile payload | Becomes | Needs |
 |---|---|---|
@@ -390,7 +393,16 @@ Release-v27.2; `Tools/schema/generate.py` regenerates the table).
 | VPN: IKEv2 with no machine authentication, VPN app with a password | `network.vpn.ikev2`, `network.vpn.vpn-plugin` | macOS and iOS 27 |
 | Web content filter, filter app | `webcontent-filter.plugin` | macOS and iOS 27 |
 | DNS Proxy, Relay, Content Caching | Their declarations on **Upgrade**; kept as profiles by default, since the profile still works everywhere | 27 |
-| Apple Intelligence and keyboard restrictions | `intelligence.settings`, `keyboard.settings`, on opt-in; the rest of Restrictions stays | 26.4 |
+| Apple Intelligence, keyboard, Siri and external intelligence restrictions | `intelligence.settings`, `keyboard.settings`, `siri.settings`, `external-intelligence.settings`, on opt-in; the rest of Restrictions stays | 26.4 |
+| App allow and deny lists in Restrictions | `app.settings` (`Allowed.AllowedApps` / `DeniedApps`), on opt-in | 27 |
+
+Which restriction moves where follows Apple: every key it deprecated in
+Restrictions names its declaration in Apple's schema. Keys it renamed on the way
+are mapped (`allowAssistant` → Siri `Enabled`, `allowPredictiveKeyboard` →
+`AllowPredictiveText`, `allowMailSummary` → `Apps.Mail.AllowSummary`, the old
+and new spellings of the app lists joined). Checked against
+apple/device-management Release-v27.2 and seed_OS-27.3 Seed 2, and the 17
+components Jamf's Platform API offers (3 Dec 2026).
 
 On a Mac on macOS 27.3 (2026-11-12), these reported successful: the Mail,
 CalDAV, CardDAV, LDAP, subscribed-calendar and Exchange (EWS) accounts, Extensible
@@ -413,9 +425,17 @@ Relay, Passcode and Content Caching profiles, and removes Software Update).
 declaration's minimum OS and adds that floor to the suggested activation
 condition.
 
-**Jamf Pro variables.** Jamf Pro fills in `$EMAIL`, `$UDID` and the like for
-profiles. Nothing confirms Blueprints does inside a custom declaration, so any
-declaration carrying one is flagged for a check on a test device.
+**Jamf Pro variables.** Jamf Pro fills in `$COMPUTERNAME`, `$USERNAME`,
+`$EMAIL`, `$UDID` and the rest of its documented list when it builds a profile
+for a device. Blueprints don't. Tested on a macOS 26.6 Mac (3 Dec 2026): the same
+values arrived filled in from a Jamf Pro profile and as literal text from a
+blueprint, whether delivered as managed preferences, as a payload in a
+configuration-profile component, or as a declaration. So a payload that uses one
+is **blocked**, with each variable and its key named, and the rest of the
+profile still migrates. Keep that payload in Jamf Pro, or replace the variables
+with fixed values. Keep as Installed refuses such a profile, since adopting it
+would overwrite the real values on devices. Text that only looks like a variable
+(`$HOME`, `$BrowserSignin`, lowercase names) isn't one and is left alone.
 
 ## Settings the API drops
 
