@@ -10,8 +10,8 @@ buttons on a blueprint are optional and need their own permission.
 **Will it delete my configuration profiles?**
 Not unless you ask. The recommended cleanup renames the original, unscopes it
 and files it in the **Migrated by Blueshift** category, so it reaches no device
-but can be restored by re-scoping. Deleting is offered last, behind its own
-confirmation, and needs Configuration Profiles — Delete.
+but can be restored by re-scoping. Deleting is offered last, as a red final step
+you confirm by typing DELETE, and needs Configuration Profiles — Delete.
 
 **I migrated the wrong thing. Can I undo it?**
 Yes, straight away: the result sheet has **Undo this migration**, which removes
@@ -86,7 +86,7 @@ blueprints it migrated.
 **Can I still edit a migrated blueprint in Jamf Pro?**
 Usually. Profiles marked **Blueshift-editable** are the exception: they deploy
 normally, but Jamf Pro's blueprint editor cannot open their values. Use **Edit
-Values** in Blueshift, or the API.
+Values** (**Edit in Blueshift** on a blueprint), or the API.
 
 **Can several admins use it on the same tenant?**
 Yes. Which profiles have been migrated — and by whom — is read from the
@@ -100,7 +100,19 @@ No. Migration history is kept separately for each Jamf environment.
 Yes, through the same registry and converters as macOS profiles.
 
 **Can I migrate a `.mobileconfig` from another MDM?**
-Yes. Drag it in. A signed profile cannot be read, so export it unsigned first.
+Yes. Drag it in. A signed profile is read from inside its signature, and the
+signer is shown; the blueprint itself isn't signed. Imported files sit in their
+own section and come off the list with ⌫ or **Remove from List**.
+
+**Can I rehearse a migration without changing anything?**
+Yes: turn on **Dry Run**. Migrate, batch and retire all run, nothing is written
+to Jamf, and the Jamf API still checks each blueprint. **Review Changes** lists
+what would happen as migration steps, ready to paste into a change request.
+
+**Why is a payload with `$COMPUTERNAME` blocked?**
+Blueprints don't substitute Jamf Pro variables: the device receives the literal
+text. Blueshift names each variable and key, and the rest of the profile still
+migrates.
 
 **Can I try it without a tenant?**
 Yes: `open -n /Applications/Blueshift.app --args -BlueshiftDemo YES` opens a

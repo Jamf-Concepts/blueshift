@@ -46,7 +46,7 @@ and the Profiles list sorts by:
 | **Blueshift-editable** | Migrates and deploys, but Jamf Pro's blueprint editor cannot open the values — Blueshift's Edit Values (or the API) can |
 | **Partly blocked** | Some payloads are refused and left out; the rest migrate |
 | **Cannot migrate** | Every payload is refused |
-| **Unreadable** | Signed, empty, or not a property list |
+| **Unreadable** | Empty, or not a property list (signed profiles are read) |
 
 ## What it handles
 
@@ -123,7 +123,14 @@ as a plist: import a `.plist` or `.mobileconfig` (replace or merge), edit XML,
 copy it out. **Review & Save** lists every change before it is written.
 
 **After a migration.** **Show Blueprint** opens it; **Undo this migration**
-removes the blueprint just created and leaves the profile untouched.
+removes the blueprint just created and leaves the profile untouched. In Dry Run
+the button reads **Review Simulated Blueprint**: it opens what would have been
+created, tagged Dry Run, with no Jamf Pro links because nothing exists there.
+
+**Imported files.** A `.mobileconfig` dragged in or opened sits under
+**Imported Files**, has its own chip and count beside macOS and Mobile, and
+comes off the list with ⌫, right-click ▸ **Remove from List**, or **Clear**. The
+file on disk is untouched.
 
 **Readiness report.** File ▸ Export Readiness Report (⇧⌘E) saves one CSV row
 per profile.
@@ -223,20 +230,21 @@ What we saw on a Mac and a supervised iPhone (iOS 26.6 and 27.2):
 | Step | Result |
 |---|---|
 | Deploy | The blueprint reports success with no install command. On the Mac, the install date didn't change |
-| Retire the original | Refused until the blueprint has succeeded with none failed or pending, then allowed |
+| Retire the original | Checked first: until the blueprint has succeeded with none failed or pending, Blueshift names what isn't confirmed and asks before going ahead |
 | After retiring | Each device refuses Jamf Pro's Remove Configuration Profile, and the settings stay. A Mac says "not installed by the MDM server"; an iPhone says "managed by Declarative Device Management" |
 | Rename the original after adoption (Mac) | Jamf Pro logs a failed Install Configuration Profile, and the device keeps its name |
 | Edit a value and redeploy (Mac) | The same profile updates. Its identifier stays, its top-level UUID and install date change, and any setting the API dropped goes |
 | Leave scope, original retired | The profile and its settings come off |
 | Leave scope, original still scoped (Mac) | The profile comes off, then returns from Jamf Pro at the next inventory update. The settings are missing until then |
 
-**The retire check has a limit.** It reads the blueprint's own rollout, which
-says nothing about devices outside its groups. If a profile reaches 1,000 Macs and
-the blueprint has succeeded on a test group of 5, retiring the original strips the
-profile and its settings from the other 995. Blueshift warns about this rather
-than blocking, because different groups can hold the same devices and comparing
-group names would refuse valid setups. Make sure the blueprint's groups cover the
-profile's scope first.
+**Devices outside the blueprint's groups are checked too.** Before migrating,
+Check Profile records every device that has the profile. Before retiring, each
+of them is checked against the blueprint by serial number, so a profile that
+reaches 1,000 Macs with a blueprint scoped to a test group of 5 shows 995 as
+**Not covered**, named, before anything is removed. Blueshift warns and asks
+rather than blocking. A migration from before 1.8 has no device list, so only
+the blueprint's own rollout is checked, which says nothing about devices
+outside its groups.
 
 iPad and Apple TV haven't been tested, so try those on a test group first.
 
@@ -254,8 +262,10 @@ last, behind its own confirmation. An original that is already retired is
 offered only **Delete** — retiring it again would change nothing.
 
 On every route, unscoping or deleting an original that still reaches devices is
-refused until the blueprint's rollout confirms it: deployed, at least one device
-succeeded, none failed or pending. A rollout that can't be read counts as a no.
+checked first: the blueprint's rollout (deployed, at least one device
+succeeded, none failed or pending) and every device that had the profile. If
+anything isn't confirmed, Blueshift names it and asks you to confirm before
+going ahead; a rollout that can't be read counts as not confirmed.
 
 From a migration you can also **Show the profile** or **Open the profile in
 Jamf Pro** while it still exists.
@@ -284,7 +294,7 @@ Check Blueprint uses the latest profile check taken before the migration.
 **Check Blueprint.** Every device that had the profile is matched by serial number to
 the blueprint's per-device declaration status and to current inventory:
 
-| Verdict | Meaning | Blocks retiring |
+| Verdict | Meaning | Warns before retiring |
 |---|---|---|
 | Verified | Blueprint applied; after retiring, original gone (Convert) or still present (Keep as Installed) | No |
 | Pending | Blueprint not reported yet | Yes |
@@ -294,8 +304,9 @@ the blueprint's per-device declaration status and to current inventory:
 | Inventory not updated | Inventory predates the retirement | No |
 | New device | In the blueprint's scope, never had the profile | No |
 
-The retire gate runs this check after the count check. Migrations whose
-profile wasn't checked first (before 1.8) keep the count check alone.
+Retire runs this check after the count check, and names any device that
+isn't confirmed before asking you to go ahead. Migrations whose profile
+wasn't checked first (before 1.8) keep the count check alone.
 
 **Reports.** Each device check, on a migration or a profile, exports from its Devices panel as PDF, Excel (.xlsx) or CSV.
 **File ▸ Export Pre-Migration Report** lists every profile with who has it and
@@ -316,6 +327,18 @@ whole request and rejects it, so nothing is created. If the marker is the only
 error, the real request would be accepted; anything else is the API's own
 rejection, shown as it would be live. A smart group invented earlier in the
 same Dry Run is swapped for a real group while validating.
+
+**Review Changes** tells the run as the migration, not as requests: each step
+says what it does in Jamf Pro ("Create blueprint “X”, 1 component, scoped to
+“Engineering Macs”. Not deployed", "Rename “X” to “[Migrated] X”", "Unscope
+“X”: it stays in Jamf Pro as a record", "File “X” under “Migrated by
+Blueshift”"), grouped by blueprint and profile, with the API's verdict and the
+raw request behind **Show API request**. Export uses the same words, so it can
+go straight into a change request.
+
+Retire runs to the end in Dry Run too, so it can be rehearsed. Its sheets say
+Jamf Pro won't be changed, and afterwards the migration reads **Retired in Dry
+Run** with the original still live, instead of done.
 
 Simulated blueprints and migrations stay in memory. The ledger, the shared
 folder and the launch snapshot are never written while Dry Run is on, and
