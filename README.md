@@ -1,10 +1,10 @@
 # Blueshift
 
-> **New in 1.8.1:** large fleets no longer crash the blueprint scan, and
-> 100,000 devices load in seconds; rollout status counts pending and
-> OS-excluded devices correctly; migrated settings open in Jamf Pro's own
-> editor; signed profiles migrate; Dry Run reads as the migration it
-> rehearses. See [What's new](#whats-new).
+> **New in 1.8.1:** steadier on large fleets (no crash, 100,000 devices in
+> seconds, accurate rollout status); migrated settings open in Jamf Pro's own
+> editor; signed profiles migrate; payloads that wouldn't work are blocked up
+> front with the reason; retire warns and lets you decide; and Dry Run reads as
+> the migration it rehearses. See [What's new](#whats-new).
 
 > **This repository contains no source code.** It hosts documentation, release
 > builds and the issue tracker for Blueshift. Compiled builds are published
@@ -163,11 +163,10 @@ The same list, with a **Copy Permission List** button, is behind the **?** in
 | `REQUEST_CONTEXT_NOT_PROVIDED` or an environment error | The environment ID is missing or wrong. Copy it from the environment pill under **Integration details**. |
 | `403 BAD_PERMISSIONS` on one feature | The integration lacks that permission. Add it in Jamf Account, wait a minute or two, then **Reconnect**. |
 | A blueprint fails with `VALIDATION_FAILURE` | Open **Payload Registry → Re-check against this tenant** and migrate again. If the API names a missing key, Blueshift offers to re-send that payload as managed preferences. |
-| A profile shows as **Unreadable** | It is signed, empty or not a property list. Export it unsigned and drag it in. |
+| A profile shows as **Unreadable** | It is empty or not a property list. Signed profiles are read from 1.8.1 on; export it again from its source and drag it in. |
 | Blueprint scope will not save | Every blueprint needs at least one device group — the Platform API refuses an empty scope. |
-
-| Retiring a profile says **Not yet** | The blueprint isn't deployed, reports no devices, or has devices failed or pending. Deploy it and wait until nothing is failed or pending |
-| A failed **Remove Configuration Profile** after retiring a kept profile | The device keeps the profile and its settings. See **Known gaps** |
+| Retire names devices and asks you to confirm | The blueprint isn't deployed yet, or some devices that had the profile are pending, failed or not covered. Deploy it and wait until they report, or confirm to go ahead anyway. |
+| A failed **Remove Configuration Profile** after retiring a kept profile | The device keeps the profile and its settings. See [Known gaps](#known-gaps). |
 
 More answers: [FAQ](docs/FAQ.md).
 
@@ -211,7 +210,7 @@ method, path, status, timing and size — never bodies or credentials.
 
 | Version | What's new |
 |---|---|
-| **1.8.1** | Large fleets: no crash, faster loading, accurate rollout status; Jamf Pro's own components; signed profiles; a clearer Dry Run. Full list below. |
+| **1.8.1** | Large fleets: no crash, fast loading, accurate rollout status. Jamf Pro's own components, signed profiles, blocks for payloads that wouldn't work, retire that warns, a clearer Dry Run. [Full list](#changes-from-180-to-181). |
 | 1.8.0 | Migration Evidence, Dry Run, reports in PDF, Excel and CSV, Terraform export, a secret expiry reminder, more profiles moved as Apple's declarations, and Check for Updates. |
 | 1.7.14 | Built, signed and notarised by Jamf, with a disk image. |
 | 1.7.13 | Keep as Installed: the blueprint takes over the profile already on each device. |
@@ -224,27 +223,82 @@ method, path, status, timing and size — never bodies or credentials.
 
 ### Changes from 1.8.0 to 1.8.1
 
-- Large fleets no longer crash the blueprint scan ([#12](https://github.com/Jamf-Concepts/blueshift/issues/12)).
-- The blueprint list keeps loading past an entry it can't read ([#11](https://github.com/Jamf-Concepts/blueshift/issues/11)).
-- 100,000 devices load in about 8 seconds instead of over two minutes, and the window stays responsive.
-- Requests stay within Jamf's rate limits and retry when the API is busy.
-- Blueprint reports for more than 300 devices come from one fleet-wide request.
-- Pending devices are counted as pending, not failed.
-- Devices a blueprint's OS condition excludes show as Not applicable, not failed.
-- Migrated declarations use Jamf Pro's own components, so they open in Jamf Pro's editor.
-- Blueprints migrated by earlier versions can switch to those components in place.
-- Signed profiles are read and migrated, showing the signer and whether it's trusted.
-- Media mount controls become Jamf's Disk Management Policy (macOS 15).
-- Payloads that use Jamf Pro variables are blocked, with each variable named: blueprints deliver them as literal text.
-- Every Restrictions key Apple deprecated for a declaration now moves across.
-- Payloads the Jamf API would reject are blocked up front, with the reason.
-- The Overview, migration detail and Retire screens are redesigned.
-- Required access is shown as a Create/Read/Update/Delete table, with the reason for each permission.
-- Blueprint status uses Jamf Pro's words: Deployed, Never deployed, Saved but not deployed.
-- Dry Run's Review Changes reads as migration steps, retire runs in Dry Run, and everything simulated is tagged Dry Run.
-- Clicking a blueprint or device responds straight away, even during the launch scan.
-- Imported `.mobileconfig` files are counted on their own and can be removed from the list.
-- CSV exports neutralise cells that look like spreadsheet formulas.
+**In short:** 1.8.1 makes Blueshift dependable on large fleets, lands migrated
+settings in Jamf Pro's own components, migrates signed profiles, blocks payloads
+that would deploy but not work, and turns retire into a warning you can act on
+instead of a refusal. It fixes two reported issues (#11, #12).
+
+#### New
+
+- **Jamf Pro's own components.** Keyboard, Siri, Apple Intelligence, DNS,
+  account, SSO, IKEv2 VPN and other declarations become Jamf Pro components
+  instead of Custom Declarations, so they open in Jamf Pro's editor.
+  **Upgrade to declarative** is marked *Recommended*.
+- **Switch older blueprints in place.** Blueprints migrated by earlier versions
+  can move to those components, keeping each step's condition.
+- **Signed profiles migrate.** Blueshift reads the profile inside its signature
+  and shows the signer and whether it's trusted. (Blueprints aren't signed.)
+- **Disk Management Policy.** Media mount controls become Jamf's Disk
+  Management Policy (macOS 15).
+- **Every deprecated Restrictions key moves.** Each Restrictions key Apple
+  deprecated in favour of a declaration now moves across.
+- **Blocked up front, with the reason.** Payloads using Jamf Pro variables
+  (blueprints deliver them as literal text, so each variable is named),
+  payloads pointing at a certificate the blueprint can't carry (the certificate
+  is named), and payloads the Jamf API would reject.
+- **Retire warns instead of refusing.** Blueshift checks the rollout and every
+  device that had the profile, names any that aren't confirmed, and asks you to
+  decide. Deleting needs DELETE typed. Retiring several at once uses the same
+  sheet.
+- **Dry Run, end to end.** Retire runs in Dry Run too, **Review Changes** lists
+  what would happen as migration steps, and anything simulated is tagged
+  *Dry Run*.
+- **Imported files.** `.mobileconfig` files you drag in are counted on their own
+  and can be removed from the list.
+- **Blueprint components are tagged** *Migrated by Blueshift* or *Added in Jamf
+  Pro*. The tag in a blueprint's description is now a setting, off by default.
+
+#### Improved
+
+- **100,000 devices load in about 8 seconds** instead of over two minutes, and
+  the window stays responsive. The launch scan no longer reads every device, and
+  the Devices list draws the first 2,000 matches with a prompt to search.
+- **Requests stay within Jamf's rate limits** and retry when the API is busy.
+  Blueprint reports for more than 300 devices come from one fleet-wide request.
+- **Redesigned screens.** Overview, migration detail and Retire; required access
+  as a Create/Read/Update/Delete table, with the reason for each permission.
+- **Jamf Pro's words.** Blueprint status reads Deployed, Never deployed or Saved
+  but not deployed, and payloads are declarative or legacy, as Jamf Pro says.
+- Clicking a blueprint or device responds straight away, even during the launch
+  scan.
+- Apple's device-management schema is updated to the 27.3 beta.
+- A new disk image window, and the Concepts ribbon moves clear of the Dock badge.
+
+#### Fixed
+
+- Large fleets no longer crash the blueprint scan when the API returns a device
+  on two pages ([#12](https://github.com/Jamf-Concepts/blueshift/issues/12)).
+- The blueprint list keeps loading past an entry it can't read
+  ([#11](https://github.com/Jamf-Concepts/blueshift/issues/11)).
+- Pending devices are counted as pending, not failed, and devices a blueprint's
+  OS condition excludes show as *Not applicable*.
+- Rollout reports keep sampling until a device reports, instead of showing
+  nothing.
+- Group membership is read fresh when devices are checked, and a group that
+  can't be read in full isn't treated as complete.
+- The profile list survives a failed reload instead of emptying.
+- Moving declarations into Jamf's components never takes a blueprint past ten
+  steps.
+- Disk Management keeps *read-only after authentication* in the legacy payload,
+  since the declaration can't express it.
+- App Settings sends bundle IDs as strings, as Apple's schema has them.
+- A migration whose blueprint was deleted gets its own stage, offers no Retire,
+  and the profile can be migrated again.
+- Dry Run migrations no longer offer Edit Values for a blueprint that was never
+  created.
+- Migration detail buttons wrap instead of being cut off.
+- CSV exports neutralise cells that look like spreadsheet formulas, and the
+  update check only opens GitHub pages over HTTPS.
 - The disk image shows no scroll bar in Finder on macOS 26.
 
 The full list is in each [release](https://github.com/Jamf-Concepts/blueshift/releases).

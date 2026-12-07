@@ -46,7 +46,7 @@ and the Profiles list sorts by:
 | **Blueshift-editable** | Migrates and deploys, but Jamf Pro's blueprint editor cannot open the values — Blueshift's Edit Values (or the API) can |
 | **Partly blocked** | Some payloads are refused and left out; the rest migrate |
 | **Cannot migrate** | Every payload is refused |
-| **Unreadable** | Signed, empty, or not a property list |
+| **Unreadable** | Empty, or not a property list (signed profiles are read) |
 
 ## What it handles
 
