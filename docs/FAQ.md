@@ -67,9 +67,9 @@ The Platform API refuses to create or save a blueprint without one. To keep one
 unscoped, remove its groups in Jamf Pro afterwards.
 
 **How is scope carried over?**
-Create Blueprint compares every entry of the profile's scope with what a
-blueprint can express, and recommends either the matching device groups or one
-smart group. See
+Create Blueprint fills in the matching device groups, and turns excluded devices
+and groups into rules in the blueprint's activation condition. If something can't
+be carried, Create waits until you build one smart group or accept the gap. See
 [Scope](HOW-IT-WORKS.md#scope-comparison-smart-groups-and-all-scopes).
 
 **Is building a smart group safe?**
@@ -89,9 +89,9 @@ normally, but Jamf Pro's blueprint editor cannot open their values. Use **Edit
 Values** (**Edit in Blueshift** on a blueprint), or the API.
 
 **Can several admins use it on the same tenant?**
-Yes. Which profiles have been migrated — and by whom — is read from the
-blueprints themselves. Cleanup history can be shared through a `.blueshift` file
-or a shared ledger folder.
+Yes. Share the record through a shared ledger folder or a `.blueshift` file, or
+turn on **Let other admins see what's been migrated** in **Settings ▸ Migration
+Record**, which tags each new blueprint's description. The tag is off by default.
 
 **I use more than one Jamf tenant. Does history get mixed up?**
 No. Migration history is kept separately for each Jamf environment.

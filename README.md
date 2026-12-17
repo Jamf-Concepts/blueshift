@@ -1,10 +1,10 @@
 # Blueshift
 
-> **New in 1.8.1:** steadier on large fleets (no crash, 100,000 devices in
-> seconds, accurate rollout status); migrated settings open in Jamf Pro's own
-> editor; signed profiles migrate; payloads that wouldn't work are blocked up
-> front with the reason; retire warns and lets you decide; and Dry Run reads as
-> the migration it rehearses. See [What's new](#whats-new).
+> **New in 1.8.2:** scope and exclusions come across. Blueshift fills in the
+> groups and the activation condition for you, asks before creating anything
+> broader than the profile, and tells you when the original is ready to retire.
+> It also fixes Dry Run marking profiles as migrated, and Refresh missing new
+> deployments. See [What's new](#whats-new).
 
 > **This repository contains no source code.** It hosts documentation, release
 > builds and the issue tracker for Blueshift. Compiled builds are published
@@ -25,13 +25,14 @@ original so two things never manage the same settings.
 | | |
 |---|---|
 | ![Overview](docs/screenshots/overview.png) **Overview** — where the migration stands, and the next step. | ![Profiles](docs/screenshots/profiles.png) **Profiles** — every profile, its scope, and what each payload becomes. |
-| ![Create Blueprint](docs/screenshots/migrate-scope.png) **Create Blueprint** — the scope compared line by line, with a recommendation. | ![Smart group](docs/screenshots/migrate-smartgroup.png) **Build a smart group** — one group that says what the whole scope said. |
-| ![Blueprints](docs/screenshots/blueprints.png) **Blueprints** — scope, contents and per-device rollout. | ![Migrations](docs/screenshots/migrations.png) **Migrations** — what moved, and what is left to retire. |
+| ![Create Blueprint](docs/screenshots/migrate-scope.png) **Create Blueprint** — groups and exclusions filled in, and what can't be carried. | ![Smart group](docs/screenshots/migrate-smartgroup.png) **Build a smart group** — one group that says what the whole scope said. |
+| ![Blueprints](docs/screenshots/blueprints.png) **Blueprints** — scope, contents and per-device rollout. | ![Migrations](docs/screenshots/migrations.png) **Migrations** — what moved, and whether the original can go. |
 | ![Keep as Installed](docs/screenshots/migrate-keep.png) **Keep as Installed** — devices keep the profile, and the blueprint takes it over. | ![Retire a kept profile](docs/screenshots/retire-kept.png) **Retire** — what to expect before an adopted profile's original goes. |
 | ![Migration Evidence](docs/screenshots/evidence.png) **Migration Evidence** — every device that had the profile, checked against the blueprint. | ![Devices](docs/screenshots/profile-devices.png) **Before migrating** — who has the profile, and who its scope reaches. |
 | ![Dry Run](docs/screenshots/dry-run.png) **Dry Run** — what the run would do, as migration steps, with Jamf's verdict. Nothing is sent. | ![Export several](docs/screenshots/blueprints-export.png) **Export several** — one report or one Terraform file for the blueprints you select. |
 
-More screenshots: [Devices](docs/screenshots/devices.png) ·
+More screenshots: [What's New](docs/screenshots/whats-new.png) ·
+[Devices](docs/screenshots/devices.png) ·
 [Activity](docs/screenshots/activity.png) ·
 [Payload Registry](docs/screenshots/registry.png) ·
 [Help](docs/screenshots/help.png) ·
@@ -40,8 +41,8 @@ More screenshots: [Devices](docs/screenshots/devices.png) ·
 
 ## What it does
 
-- **Preview before sending.** Every payload gets a verdict — native declarative,
-  supported, wrapped as managed preferences, or blocked — before anything
+- **Preview before sending.** Every payload gets a verdict — declarative,
+  legacy payload, managed preferences, or blocked — before anything
   reaches the API, so a blueprint never fails with an unexplained
   `VALIDATION_FAILURE`.
 - **Migrate one or many.** macOS, iOS and iPadOS profiles, from Jamf Pro or a
@@ -50,9 +51,10 @@ More screenshots: [Devices](docs/screenshots/devices.png) ·
 - **Keep a profile as installed.** Instead of converting it, let the blueprint
   take the profile over where it is, with no reinstall and no gap on devices. See
   [Keeping a profile as installed](docs/HOW-IT-WORKS.md#keeping-a-profile-as-installed).
-- **Carry the scope across.** Every target, limitation and exclusion is compared
-  with what a blueprint can express, and Blueshift can build one smart group
-  that covers the rest.
+- **Carry the scope and exclusions across.** Target groups become the blueprint's
+  scope and exclusions become its activation condition. If something can't be
+  carried, Create waits until you build one smart group or accept the gap. See
+  [what each exclusion becomes](#changes-from-181-to-182).
 - **Prove it, device by device.** Before migrating, Blueshift records which
   devices have the profile. Afterwards, **Check Blueprint** checks each one
   against the blueprint by serial number: verified, pending, failed, or **not
@@ -77,8 +79,8 @@ More screenshots: [Devices](docs/screenshots/devices.png) ·
   it, Blueshift checks the rollout and every device that had the profile. If any
   isn't confirmed, it names them and asks you to confirm; deleting also needs
   DELETE typed.
-- **Work as a team.** Every blueprint records who migrated it and which profile
-  it replaced, so every admin sees the same picture.
+- **Work as a team.** Share what's been migrated with a shared ledger folder, a
+  `.blueshift` file, or an optional tag in each blueprint's description.
 
 ## Install
 
@@ -115,8 +117,8 @@ Then migrate:
 
 1. **Profiles** — select a profile and review its verdicts and scope.
 2. **Create Blueprint** — choose **Convert** or **Keep as Installed**; check the
-   name, description and scope comparison; use the recommended groups or build a
-   smart group; click **Create**.
+   name, description and scope. If something can't be carried, choose **Create
+   Smart Group** or **Keep As Is**. Click **Create**.
 3. **Migrations** — once the blueprint is proven, **Retire the original
    profile**.
 
@@ -156,12 +158,12 @@ else keeps working.
 | Blueprints — Create | **Required.** The migration itself | `POST blueprints/v1/blueprints` |
 | Blueprints — Update | **Required.** Scope, activation condition and values after creation | `PATCH blueprints/v1/blueprints/{id}` |
 | Device groups — Read | **Required.** The groups a blueprint is scoped to and what a profile's scope is matched against; Evidence also resolves a profile's groups to devices | `GET device-groups/v1/device-groups`, `proclassic/computergroups`, `proclassic/mobiledevicegroups` |
-| Configuration profiles — Update | **Retire.** Renames, re-files and unscopes the original | `PUT proclassic/…configurationprofiles/id/{id}` |
+| Configuration profiles — Update | **Retire.** Renames, re-files and unscopes the original; **Remove Exclusions** | `PUT proclassic/…configurationprofiles/id/{id}` |
 | Categories — Read | **Retire.** Finds the **Migrated by Blueshift** category | `GET proclassic/categories` |
 | Categories — Create | **Retire.** Creates that category the first time; not needed if you make it in Jamf Pro | `POST proclassic/categories/id/0` |
 | Configuration profiles — Delete | Optional. Deleting an original outright | `DELETE proclassic/…configurationprofiles/id/{id}` |
 | Blueprints — Delete | Optional. **Undo** straight after a migration | `DELETE blueprints/v1/blueprints/{id}` |
-| Device groups — Create | Optional. **Build a smart group** | `POST device-groups/v1/device-groups` |
+| Device groups — Create | Optional. **Create Smart Group** | `POST device-groups/v1/device-groups` |
 | Devices — Read | Optional. Device names in rollout reports; Migration Evidence for Macs and mobile devices; finds this Mac for "Migrated by" | `GET devices/v1/devices`, `pro/v4/computers-inventory`, `pro/v2/mobile-devices/detail` |
 | Declarations reporting — Read | Optional. Per-device rollout status | `GET ddm/report/v1/devices/{id}/declarations` |
 | Jamf Pro server URL — Read | Optional. **Open in Jamf Pro** links | `GET pro/v1/jamf-pro-server-url` |
@@ -183,7 +185,7 @@ then choose **Reconnect**.
 | `invalid_client` in every region | The client ID or secret is wrong, or a Jamf Pro API client was pasted in. Create the integration in Jamf Account at the **Platform environment** level. |
 | `REQUEST_CONTEXT_NOT_PROVIDED` or an environment error | The environment ID is missing or wrong. Copy it from the environment pill under **Integration details**. |
 | `403 BAD_PERMISSIONS` on one feature | The integration lacks that permission. Add it in Jamf Account, wait a minute or two, then **Reconnect**. |
-| A blueprint fails with `VALIDATION_FAILURE` | Open **Payload Registry → Re-check against this tenant** and migrate again. If the API names a missing key, Blueshift offers to re-send that payload as managed preferences. |
+| A blueprint fails with `VALIDATION_FAILURE` | Open **Payload Registry → Check This Tenant** and migrate again. If the API names a missing key, Blueshift offers to re-send that payload as managed preferences. |
 | A profile shows as **Unreadable** | It is empty or not a property list. Signed profiles are read from 1.8.1 on; export it again from its source and drag it in. |
 | Blueprint scope will not save | Every blueprint needs at least one device group — the Platform API refuses an empty scope. |
 | Retire names devices and asks you to confirm | The blueprint isn't deployed yet, or some devices that had the profile are pending, failed or not covered. Deploy it and wait until they report, or confirm to go ahead anyway. |
@@ -215,6 +217,12 @@ method, path, status, timing and size — never bodies or credentials.
 - **Network segments, iBeacons and user groups** in a profile's scope cannot be
   expressed as blueprint scope or smart group criteria; Blueshift lists them so
   you can decide.
+- **Excluded groups held by their members don't follow changes.** A static group,
+  or a smart group whose criteria can't be reversed, is kept out by today's
+  serial numbers. **Create Smart Group** builds one that does follow changes.
+- **At most 20 serial number rules per profile.** Beyond that, build a smart group.
+- **Batches skip profiles that exclude groups or have limitations.** Migrate those
+  one at a time.
 - **A blueprint with no components cannot be edited through the API.** Add its
   contents in Jamf Pro first.
 - **Jamf Pro variables don't work in blueprints.** `$COMPUTERNAME`, `$USERNAME`,
@@ -242,7 +250,8 @@ method, path, status, timing and size — never bodies or credentials.
 
 | Version | What's new |
 |---|---|
-| **1.8.1** | Large fleets: no crash, fast loading, accurate rollout status. Jamf Pro's own components, signed profiles, blocks for payloads that wouldn't work, retire that warns, a clearer Dry Run. [Full list](#changes-from-180-to-181). |
+| **1.8.2** | Scope and exclusions come across, Remove Exclusions, one answer on whether an original can be retired, and fixes for Dry Run and Refresh. [Full list](#changes-from-181-to-182). |
+| 1.8.1 | Large fleets: no crash, fast loading, accurate rollout status. Jamf Pro's own components, signed profiles, blocks for payloads that wouldn't work, retire that warns, a clearer Dry Run. [Full list](https://github.com/Jamf-Concepts/blueshift/releases/tag/v1.8.1). |
 | 1.8.0 | Migration Evidence, Dry Run, reports in PDF, Excel and CSV, Terraform export, a secret expiry reminder, more profiles moved as Apple's declarations, and Check for Updates. |
 | 1.7.14 | Built, signed and notarised by Jamf, with a disk image. |
 | 1.7.13 | Keep as Installed: the blueprint takes over the profile already on each device. |
@@ -253,85 +262,54 @@ method, path, status, timing and size — never bodies or credentials.
 | 1.1 – 1.2 | Batch migration; edit settings as plists. |
 | 1.0 | First release. |
 
-### Changes from 1.8.0 to 1.8.1
+### Changes from 1.8.1 to 1.8.2
 
-**In short:** 1.8.1 makes Blueshift dependable on large fleets, lands migrated
-settings in Jamf Pro's own components, migrates signed profiles, blocks payloads
-that would deploy but not work, and turns retire into a warning you can act on
-instead of a refusal. It fixes two reported issues (#11, #12).
+**In short:** scope and exclusions now come across. Blueshift maps the whole
+scope for you, writes exclusions into the blueprint's activation condition, and
+never creates something broader without asking. It also fixes two reported issues
+(#15, #16).
+
+| Excluded in Jamf Pro | In the blueprint |
+|---|---|
+| One Mac or device | A rule: *Serial number is not …* |
+| Smart group based on serial number, OS version, model, model identifier or UDID | Its own criteria, reversed |
+| Any other smart group | Its members today, by serial number, with a note that it won't follow changes and a button to build a smart group that does |
+| Static group | Its members today, by serial number |
+| Building, department or user | One smart group Blueshift builds for you |
+| User group, network segment or iBeacon | Can't be carried: you're asked before Create |
 
 #### New
 
-- **Jamf Pro's own components.** Keyboard, Siri, Apple Intelligence, DNS,
-  account, SSO, IKEv2 VPN and other declarations become Jamf Pro components
-  instead of Custom Declarations, so they open in Jamf Pro's editor.
-  **Upgrade to declarative** is marked *Recommended*.
-- **Switch older blueprints in place.** Blueprints migrated by earlier versions
-  can move to those components, keeping each step's condition.
-- **Signed profiles migrate.** Blueshift reads the profile inside its signature
-  and shows the signer and whether it's trusted. (Blueprints aren't signed.)
-- **Disk Management Policy.** Media mount controls become Jamf's Disk
-  Management Policy (macOS 15).
-- **Every deprecated Restrictions key moves.** Each Restrictions key Apple
-  deprecated in favour of a declaration now moves across.
-- **Blocked up front, with the reason.** Payloads using Jamf Pro variables
-  (blueprints deliver them as literal text, so each variable is named),
-  payloads pointing at a certificate the blueprint can't carry (the certificate
-  is named), and payloads the Jamf API would reject.
-- **Retire warns instead of refusing.** Blueshift checks the rollout and every
-  device that had the profile, names any that aren't confirmed, and asks you to
-  decide. Deleting needs DELETE typed. Retiring several at once uses the same
-  sheet.
-- **Dry Run, end to end.** Retire runs in Dry Run too, **Review Changes** lists
-  what would happen as migration steps, and anything simulated is tagged
-  *Dry Run*.
-- **Imported files.** `.mobileconfig` files you drag in are counted on their own
-  and can be removed from the list.
-- **Blueprint components are tagged** *Migrated by Blueshift* or *Added in Jamf
-  Pro*. The tag in a blueprint's description is now a setting, off by default.
+- **Scope mapped for you.** **Create Blueprint** opens with the groups and the
+  activation condition filled in.
+- **Never broader without asking.** **Create** waits while something can't be
+  carried, until you choose **Create Smart Group** or **Keep As Is**.
+- **Remove Exclusions** takes the exclusions off the original profile. Its
+  targets stay.
+- **Ready to retire?** Each migration opens on one answer, from three checks:
+  blueprint, scope and devices.
+- **Scope compared, line by line.** Migrations reads both scopes again and names
+  what differs, including a device added to an excluded group since.
+- **Batches keep devices out too.** Excluded single devices carry over as serial
+  number rules instead of skipping the profile.
+- **What's New** opens once after an update, and **Show Me** points at each
+  feature in the app.
 
 #### Improved
 
-- **100,000 devices load in about 8 seconds** instead of over two minutes, and
-  the window stays responsive. The launch scan no longer reads every device, and
-  the Devices list draws the first 2,000 matches with a prompt to search.
-- **Requests stay within Jamf's rate limits** and retry when the API is busy.
-  Blueprint reports for more than 300 devices come from one fleet-wide request.
-- **Redesigned screens.** Overview, migration detail and Retire; required access
-  as a Create/Read/Update/Delete table, with the reason for each permission.
-- **Jamf Pro's words.** Blueprint status reads Deployed, Never deployed or Saved
-  but not deployed, and payloads are declarative or legacy, as Jamf Pro says.
-- Clicking a blueprint or device responds straight away, even during the launch
-  scan.
-- Apple's device-management schema is updated to the 27.3 beta.
-- A new disk image window, and the Concepts ribbon moves clear of the Dock badge.
+- Shorter text on every screen, and every control is named for VoiceOver.
+- Update checks run at launch and every six hours. You can turn them off in
+  **Settings ▸ Jamf**.
+- Deletes retry on brief gateway errors.
 
 #### Fixed
 
-- Large fleets no longer crash the blueprint scan when the API returns a device
-  on two pages ([#12](https://github.com/Jamf-Concepts/blueshift/issues/12)).
-- The blueprint list keeps loading past an entry it can't read
-  ([#11](https://github.com/Jamf-Concepts/blueshift/issues/11)).
-- Pending devices are counted as pending, not failed, and devices a blueprint's
-  OS condition excludes show as *Not applicable*.
-- Rollout reports keep sampling until a device reports, instead of showing
-  nothing.
-- Group membership is read fresh when devices are checked, and a group that
-  can't be read in full isn't treated as complete.
-- The profile list survives a failed reload instead of emptying.
-- Moving declarations into Jamf's components never takes a blueprint past ten
-  steps.
-- Disk Management keeps *read-only after authentication* in the legacy payload,
-  since the declaration can't express it.
-- App Settings sends bundle IDs as strings, as Apple's schema has them.
-- A migration whose blueprint was deleted gets its own stage, offers no Retire,
-  and the profile can be migrated again.
-- Dry Run migrations no longer offer Edit Values for a blueprint that was never
-  created.
-- Migration detail buttons wrap instead of being cut off.
-- CSV exports neutralise cells that look like spreadsheet formulas, and the
-  update check only opens GitHub pages over HTTPS.
-- The disk image shows no scroll bar in Finder on macOS 26.
+- **Refresh** in Migrations also reloads the blueprints, so one you deployed in
+  Jamf Pro no longer shows as *Never deployed*
+  ([#15](https://github.com/Jamf-Concepts/blueshift/issues/15)).
+- **Dry Run** no longer marks a profile as migrated. It shows as *Previewed in
+  Dry Run*, you can still migrate it, and **Discard Preview** clears it
+  ([#16](https://github.com/Jamf-Concepts/blueshift/issues/16)).
 
 The full list is in each [release](https://github.com/Jamf-Concepts/blueshift/releases).
 

@@ -31,9 +31,9 @@ gets a verdict before anything is sent:
 
 | Verdict | Meaning |
 |---|---|
-| **Native DDM** | Promoted to a declarative component — applies without a profile install, reports status back |
-| **Supported** | In the registry; passes through inside a configuration-profile component |
-| **Wrapped** | Not in the registry; delivered as managed preferences instead, settings preserved. Apple payloads that aren't preference domains (accounts, say) are never wrapped: they move as declarations or are blocked |
+| **Declarative** | Promoted to a declarative component — applies without a profile install, reports status back |
+| **Legacy payload** | In the registry; passes through inside a configuration-profile component |
+| **Managed preferences** | Not in the registry; delivered as managed preferences instead, settings preserved. Apple payloads that aren't preference domains (accounts, say) are never wrapped: they move as declarations or are blocked |
 | **Blocked** | Explicitly refused. It would reject the *entire* blueprint, so Blueshift leaves it out and says so |
 
 The verdicts roll up into one readiness per profile, which the Overview counts
@@ -42,10 +42,10 @@ and the Profiles list sorts by:
 | Readiness | Meaning |
 |---|---|
 | **Declarative upgrade** | Something becomes a native declarative component |
-| **Clean migration** | Every payload is accepted; nothing lost, nothing promoted |
+| **Legacy payload** | Every payload is accepted; nothing lost, nothing promoted |
 | **Blueshift-editable** | Migrates and deploys, but Jamf Pro's blueprint editor cannot open the values — Blueshift's Edit Values (or the API) can |
 | **Partly blocked** | Some payloads are refused and left out; the rest migrate |
-| **Cannot migrate** | Every payload is refused |
+| **Can't migrate** | Every payload is refused |
 | **Unreadable** | Empty, or not a property list (signed profiles are read) |
 
 ## What it handles
@@ -102,18 +102,19 @@ unique within a tenant.
 | **Help** (⌘?) | Getting started, every screen, concepts and troubleshooting |
 
 **Migrating many at once.** **Select Ready** above the Profiles list selects
-every Declarative upgrade, Clean migration and Blueshift-editable profile not
+every Declarative upgrade, Legacy payload and Blueshift-editable profile not
 yet migrated. The batch sheet names the blueprints, carries each profile's scope
 over (or applies one set of groups to all), creates them one at a time, and ends
 with **Retry N Failed** and **Clean Up Originals…**. Carrying scope over only
-takes scopes that carry exactly; a profile with exclusions, limitations or
-entries a blueprint cannot express is skipped, to be migrated on its own.
+takes scopes that carry exactly. Excluded single devices do, as serial number
+rules; a profile that excludes groups, or has limitations or other entries, is
+skipped, to be checked on its own.
 
 **Migrate for all, edit for selective.** Blueshift edits only the values Jamf
 Pro's blueprint editor cannot open (managed preferences such as Jamf Connect,
 and payload types Jamf Pro does not render), on any blueprint; everything else
 shows **Edit in Jamf Pro**, so each setting has one place to be edited. A
-Declarative upgrade or Clean migration is edited in Jamf Pro, a
+Declarative upgrade or Legacy payload profile is edited in Jamf Pro, a
 Blueshift-editable one in Blueshift, and a Partly blocked one payload by
 payload. Scope and condition stay editable in Blueshift on blueprints it
 migrated.
@@ -149,13 +150,34 @@ result with limitations, and subtract exclusions. Dropping any of that fails
 silently — the blueprint reaches machines the profile never did, or misses ones
 it did.
 
-**Create Blueprint compares the scope line by line.** A table lists every entry
-— target, limitation or exclusion — beside what it becomes in the blueprint as
-is and in a suggested smart group: ✓ exact, ≈ approximate, ✕ not possible.
-A summary counts each, and one recommendation follows: use the matching groups
-when everything carries, or build a smart group when it does not. Groups are
-pre-selected only for an exact carry — the matching groups of a scope with
-exclusions would reach devices the profile never did.
+**Create Blueprint maps the scope when it opens.** Target groups become the
+blueprint's scope. Exclusions go into its activation condition, a rule every
+device must meet before the blueprint applies:
+
+| Excluded in Jamf Pro | In the blueprint |
+|---|---|
+| One device | `Serial number is not …`, when the name matches exactly one device |
+| Smart group whose criteria a device reports about itself (serial number, OS version, model, model identifier, UDID) | The criteria, reversed: not (A and B) is "not A or not B". Groups with brackets, mixed and/or, or operators such as *like* fall through to the next row |
+| Any other group | Its members today, by serial number; 20 serial number rules at most per profile |
+| Building, department, user | Not in a condition. A smart group can say it |
+| User group, network segment, iBeacon | Not possible |
+
+An excluded smart group held by today's members won't follow changes, and the
+card says so. **Create Smart Group** there builds a group that does follow them,
+and takes the list of members back out of the condition. **Create** doesn't wait
+for this: the list is right on the day.
+
+Anything left over turns the card orange and **Create** waits, because the
+blueprint would reach devices the profile doesn't. Build a smart group, or choose
+**Keep As Is**. If a target can't be matched, nothing is filled in: a table
+compares every entry with what it becomes (✓ exact, ≈ approximate, ✕ not
+possible), and you choose the groups.
+
+**Migrations compares the two scopes again.** Each time a migration is opened,
+both are read from Jamf and compared entry by entry. A rule counts only when
+every step of the blueprint requires it, not when it sits inside an "or" block.
+A device added to an excluded group after migrating is named. A smart group
+counts as carrying the scope when its criteria are the ones Blueshift writes.
 
 **Build a smart group for this scope** proposes one group whose criteria say
 what the whole scope said:
@@ -201,8 +223,10 @@ custom note such as a change number, with a live preview. Name, email and
 department can be typed in; left empty, they come from the user Jamf Pro
 inventory assigns to this Mac, found by serial number.
 
-A short `[blueshift v1 …]` tag is always added at the end. It is how Blueshift
-on any Mac recognises the blueprint as a migration.
+By default it says only "Migrated by Blueshift". **Let other admins see what's been
+migrated** adds a short `[blueshift v1 …]` tag at the end, which is how Blueshift on
+another Mac recognises the blueprint as a migration. It's off by default. Nothing
+else is added: the description is what Create Blueprint shows.
 
 ## Keeping a profile as installed
 
@@ -353,9 +377,11 @@ that date into an "expired" message.
 
 ## Working as a team
 
-**Which profiles have been migrated is shared automatically.** Every blueprint
-Blueshift creates carries a tag naming the profile it replaced and who migrated
-it, so any admin who connects to the tenant sees the same picture.
+**Sharing which profiles have been migrated is your choice.** Use a shared ledger
+folder, described below, or turn on **Let other admins see what's been migrated** in
+**Settings ▸ Migration Record**. That adds a tag to each new blueprint naming the
+profile it replaced, so any admin who connects to the tenant sees it. The tag is
+off by default.
 
 **Cleanup history is shared by choice.** When each original was renamed,
 unscoped or deleted is not in the tenant, so it travels as a `.blueshift`
@@ -486,7 +512,7 @@ each power group; the API drops both, and Blueshift names them.
 ## The registry corrects itself
 
 Jamf enables payload types between releases, so a built-in list goes stale in
-the direction that hurts. **Payload Registry → Re-check against this tenant**
+the direction that hurts. **Payload Registry → Check This Tenant**
 asks the tenant directly, in one request that creates nothing: validation
 reports every bad component at once, and a refused type has its own signature
 (`Payload disabled: <type>`), so one blueprint carrying one component per
