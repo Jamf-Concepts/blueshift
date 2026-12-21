@@ -109,6 +109,12 @@ Yes: turn on **Dry Run**. Migrate, batch and retire all run, nothing is written
 to Jamf, and the Jamf API still checks each blueprint. **Review Changes** lists
 what would happen as migration steps, ready to paste into a change request.
 
+**Do my Privacy Preferences still work on macOS 27?**
+Yes. On macOS 27.3 they still grant the permission, locked, with a notification.
+Apple's new App Settings privacy setting only asks the user, once, the first time
+the app opens on a supervised Mac. **Create Blueprint** can add it beside Privacy
+Preferences, for macOS 27 or later. Keep Privacy Preferences in place.
+
 **Why is a payload with `$COMPUTERNAME` blocked?**
 Blueprints don't substitute Jamf Pro variables: the device receives the literal
 text. Blueshift names each variable and key, and the rest of the profile still
