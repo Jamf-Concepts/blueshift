@@ -406,7 +406,7 @@ Blueprints refuses some profile payloads outright, and Apple replaced others
 with declarations in macOS and iOS 26.4 and 27. Blueshift sends these as
 **Custom Declarations**, mapping keys from Apple's schemas
 ([apple/device-management](https://github.com/apple/device-management),
-the 27.3 beta branch `seed_OS-27.3`, Seed 2; `Tools/schema/generate.py`
+release `Release-v27.3`, 17 Dec 2026; `Tools/schema/generate.py`
 regenerates the table). 27.3 adds the iOS Battery settings declaration
 (`ShipMode`) and two Siri keys (`AllowAutomaticNotes`, `AllowLiveRewind`), and
 deprecates no further profile keys.
@@ -421,13 +421,26 @@ deprecates no further profile keys.
 | DNS Proxy, Relay, Content Caching | Their declarations on **Upgrade**; kept as profiles by default, since the profile still works everywhere | 27 |
 | Apple Intelligence, keyboard, Siri and external intelligence restrictions | `intelligence.settings`, `keyboard.settings`, `siri.settings`, `external-intelligence.settings`, on opt-in; the rest of Restrictions stays | 26.4 |
 | App allow and deny lists in Restrictions | `app.settings` (`Allowed.AllowedApps` / `DeniedApps`), on opt-in | 27 |
+| Privacy Preferences: Accessibility, Bluetooth, Speech Recognition | `app.settings` (`Privacy.PermissionDefaults`), added on opt-in; the profile payload still moves | macOS 27, supervised, user channel |
+
+The privacy setting is sent in a step of its own, whose activation condition is
+the blueprint's condition and macOS 27 or later. Editing the blueprint's
+condition in Blueshift keeps that rule. On macOS 27.3 Privacy Preferences still
+grant the permission (locked, with a notification). The new setting can't
+enforce: the first time the app opens on a supervised Mac, the user gets one
+prompt, “*organisation* Recommends Allowing Access for *app*” with “From your
+organisation:” and the reason, and **Allow** grants every permission listed.
+Accessibility is shown as Device Control and Data Access, and Location is left
+out while Location Services is off. Tested on two supervised macOS 27.3 Macs
+(Automated Device Enrollment); an unlisted app got no prompt. Apps named by path, denied apps and every other service have no
+equivalent and stay in Privacy Preferences only.
 
 Which restriction moves where follows Apple: every key it deprecated in
 Restrictions names its declaration in Apple's schema. Keys it renamed on the way
 are mapped (`allowAssistant` → Siri `Enabled`, `allowPredictiveKeyboard` →
 `AllowPredictiveText`, `allowMailSummary` → `Apps.Mail.AllowSummary`, the old
 and new spellings of the app lists joined). Checked against
-apple/device-management Release-v27.2 and seed_OS-27.3 Seed 2, and the 17
+apple/device-management Release-v27.2 and Release-v27.3, and the 17
 components Jamf's Platform API offers (3 Dec 2026).
 
 On a Mac on macOS 27.3 (2026-11-12), these reported successful: the Mail,
@@ -435,6 +448,18 @@ CalDAV, CardDAV, LDAP, subscribed-calendar and Exchange (EWS) accounts, Extensib
 SSO, DNS Settings, an IKEv2 VPN, Content Caching, and the Apple Intelligence and
 keyboard declarations. Not yet tested on a device: DNS Proxy and Relay as
 declarations, the VPN app and filter app (they need the vendor's app), and iOS.
+
+**The account already on the device.** Apple lets an account declaration take
+over the account a profile installed, in place and with its data, when exactly
+one installed account matches on host, port and user name (Exchange: email
+address). After that the profile can't change the account, and removing the
+profile leaves it. Changing the host, port or user name in the declaration
+later removes and re-adds the account. A declaration carries the user name only
+in a credentials asset, which Blueshift doesn't make, so an account whose profile
+named the user may not match: the device can show a second account until the
+original profile is retired. Each account payload says which case it is. Not yet
+tested on a device. Apple's Exchange declaration also accepts `Graph` (Microsoft
+Graph) as a protocol; Blueshift keeps the profile's own protocol, EAS or EWS.
 
 **What never moves.** Passwords, shared secrets and certificates: a declaration
 takes them only as assets, which Blueshift can't create. Accounts ask the user to
@@ -505,7 +530,10 @@ each power group; the API drops both, and Blueshift names them.
   takes Apple's `com.apple.configuration.extensible-sso` declaration as a custom
   declaration. Blueshift maps the payload onto it, Platform SSO included (macOS
   only), and checks it first, because the API doesn't check a custom
-  declaration's contents. It needs macOS, iOS, iPadOS or visionOS 27: an earlier
+  declaration's contents. A Mac installs only one configuration with Platform
+  SSO and rejects the rest, so a profile with Platform SSO warns when another
+  one may reach the same Macs (all computers, or a shared group, computer,
+  building or department). It needs macOS, iOS, iPadOS or visionOS 27: an earlier
   device reports "Unknown Declaration Type" and counts as failed, which also keeps
   the retire check from removing the original profile it still relies on.
 

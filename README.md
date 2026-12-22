@@ -1,10 +1,9 @@
 # Blueshift
 
-> **New in 1.8.2:** scope and exclusions come across. Blueshift fills in the
-> groups and the activation condition for you, asks before creating anything
-> broader than the profile, and tells you when the original is ready to retire.
-> It also fixes Dry Run marking profiles as migrated, and Refresh missing new
-> deployments. See [What's new](#whats-new).
+> **New in 1.8.3:** ready for macOS 27's app privacy setting. Create Blueprint
+> can add Apple's new setting for Accessibility, Bluetooth and Speech Recognition
+> beside Privacy Preferences, and retiring an original names what it would
+> remove. See [What's new](#whats-new).
 
 > **This repository contains no source code.** It hosts documentation, release
 > builds and the issue tracker for Blueshift. Compiled builds are published
@@ -212,6 +211,10 @@ method, path, status, timing and size — never bodies or credentials.
 
 ## Known gaps
 
+- **The macOS 27 privacy setting asks; it can't enforce.** It needs a supervised
+  Mac and a user created in Setup Assistant, and an app opened before the setting
+  arrived gets no prompt. Keep Privacy Preferences in place: on macOS 27.3 they
+  still grant the permission.
 - **Every blueprint needs at least one device group.** The Platform API refuses
   an empty scope, although Jamf Pro's own editor allows it.
 - **Network segments, iBeacons and user groups** in a profile's scope cannot be
@@ -250,7 +253,8 @@ method, path, status, timing and size — never bodies or credentials.
 
 | Version | What's new |
 |---|---|
-| **1.8.2** | Scope and exclusions come across, Remove Exclusions, one answer on whether an original can be retired, and fixes for Dry Run and Refresh. [Full list](#changes-from-181-to-182). |
+| **1.8.3** | App privacy for macOS 27, retiring names what it would remove, Apple's final 27.3 schema, and fixes for saved secrets and Devices. [Full list](#changes-from-182-to-183). |
+| 1.8.2 | Scope and exclusions come across, Remove Exclusions, one answer on whether an original can be retired, and fixes for Dry Run and Refresh. [Full list](https://github.com/Jamf-Concepts/blueshift/releases/tag/v1.8.2). |
 | 1.8.1 | Large fleets: no crash, fast loading, accurate rollout status. Jamf Pro's own components, signed profiles, blocks for payloads that wouldn't work, retire that warns, a clearer Dry Run. [Full list](https://github.com/Jamf-Concepts/blueshift/releases/tag/v1.8.1). |
 | 1.8.0 | Migration Evidence, Dry Run, reports in PDF, Excel and CSV, Terraform export, a secret expiry reminder, more profiles moved as Apple's declarations, and Check for Updates. |
 | 1.7.14 | Built, signed and notarised by Jamf, with a disk image. |
@@ -262,54 +266,34 @@ method, path, status, timing and size — never bodies or credentials.
 | 1.1 – 1.2 | Batch migration; edit settings as plists. |
 | 1.0 | First release. |
 
-### Changes from 1.8.1 to 1.8.2
+### Changes from 1.8.2 to 1.8.3
 
-**In short:** scope and exclusions now come across. Blueshift maps the whole
-scope for you, writes exclusions into the blueprint's activation condition, and
-never creates something broader without asking. It also fixes two reported issues
-(#15, #16).
-
-| Excluded in Jamf Pro | In the blueprint |
-|---|---|
-| One Mac or device | A rule: *Serial number is not …* |
-| Smart group based on serial number, OS version, model, model identifier or UDID | Its own criteria, reversed |
-| Any other smart group | Its members today, by serial number, with a note that it won't follow changes and a button to build a smart group that does |
-| Static group | Its members today, by serial number |
-| Building, department or user | One smart group Blueshift builds for you |
-| User group, network segment or iBeacon | Can't be carried: you're asked before Create |
+**In short:** Blueshift is ready for macOS 27's new app privacy setting, and it
+tells you what retiring an original would remove.
 
 #### New
 
-- **Scope mapped for you.** **Create Blueprint** opens with the groups and the
-  activation condition filled in.
-- **Never broader without asking.** **Create** waits while something can't be
-  carried, until you choose **Create Smart Group** or **Keep As Is**.
-- **Remove Exclusions** takes the exclusions off the original profile. Its
-  targets stay.
-- **Ready to retire?** Each migration opens on one answer, from three checks:
-  blueprint, scope and devices.
-- **Scope compared, line by line.** Migrations reads both scopes again and names
-  what differs, including a device added to an excluded group since.
-- **Batches keep devices out too.** Excluded single devices carry over as serial
-  number rules instead of skipping the profile.
-- **What's New** opens once after an update, and **Show Me** points at each
-  feature in the app.
-
-#### Improved
-
-- Shorter text on every screen, and every control is named for VoiceOver.
-- Update checks run at launch and every six hours. You can turn them off in
-  **Settings ▸ Jamf**.
-- Deletes retry on brief gateway errors.
+- **App privacy for macOS 27.** Apple moved Accessibility, Bluetooth and Speech
+  Recognition from Privacy Preferences to App Settings. **Create Blueprint** can
+  add the new setting in its own step, only for macOS 27 or later. Privacy
+  Preferences still move unchanged, and on macOS 27.3 they still grant the
+  permission. The new setting asks the user, with your reason, the first time
+  the app opens on a supervised Mac. Try it on one test Mac before you deploy it
+  widely. See [How It Works](docs/HOW-IT-WORKS.md).
+- **Know what retiring removes.** If a payload couldn't move to the blueprint,
+  Blueshift names it before you retire the original, one at a time or in bulk.
+- **Apple's final macOS 27.3 schema.** Account payloads say whether the device
+  takes over the account already there or may add a second one, and a profile
+  with Platform SSO warns when another may reach the same Macs: a Mac keeps only
+  one.
 
 #### Fixed
 
-- **Refresh** in Migrations also reloads the blueprints, so one you deployed in
-  Jamf Pro no longer shows as *Never deployed*
-  ([#15](https://github.com/Jamf-Concepts/blueshift/issues/15)).
-- **Dry Run** no longer marks a profile as migrated. It shows as *Previewed in
-  Dry Run*, you can still migrate it, and **Discard Preview** clears it
-  ([#16](https://github.com/Jamf-Concepts/blueshift/issues/16)).
+- Clicking **Deny** on the Keychain prompt and then **Done** in Settings no longer
+  replaces the saved secret with a blank.
+- **Devices:** Refresh reads every device again, and the list loads by itself once
+  connected. A device with blueprints still waiting no longer shows a green tick,
+  and one that couldn't be read says so.
 
 The full list is in each [release](https://github.com/Jamf-Concepts/blueshift/releases).
 
